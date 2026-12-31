@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sales Data Analysis Dashboard</title>
+<meta name="claude:search" content="A sales analytics dashboard. Load a CSV of sales or use the sample data, filter by region, see monthly revenue and top-selling products, and download a text report.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f3f6f5;--card:#fff;--ink:#132b2a;--mute:#566d6b;--line:#d3dfdd;--a:#0f766e;--b:#d9901a;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1b1a;--card:#152725;--ink:#e7f1ef;--mute:#9bb5b1;--line:#2a423f;--a:#45c4b5;--b:#f0b04a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1b1a;--card:#152725;--ink:#e7f1ef;--mute:#9bb5b1;--line:#2a423f;--a:#45c4b5;--b:#f0b04a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:62rem;margin:auto;padding:1.5rem 1rem}
+h1{margin:0;font-size:1.7rem}h2{font-size:1.05rem;margin:0 0 .8rem}
+p{margin:.3rem 0;color:var(--mute)}
+.bar{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:1rem 0}
+button,select,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:.4rem .7rem;max-width:100%}
+button{cursor:pointer}
+.grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(20rem,100%),1fr))}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:1rem;margin-bottom:1rem}
+.kpis{display:flex;flex-wrap:wrap;gap:1rem 3rem}
+.kpis b{display:block;font-size:1.6rem;color:var(--a)}
+.row{margin:.5rem 0}.row div{display:flex;justify-content:space-between;gap:1rem}
+.track{height:.6rem;background:var(--line);border-radius:3px}
+.track i{display:block;height:100%;background:var(--a);border-radius:3px}
+.alt i{background:var(--b)}
+svg{width:100%;height:auto}svg text{fill:var(--mute);font-size:11px}
+pre{white-space:pre-wrap;margin:0 0 .8rem}
+#glow{position:fixed;left:0;top:0;width:320px;height:320px;margin:-160px;border-radius:50%;pointer-events:none;z-index:20;opacity:0;transition:opacity .3s;background:radial-gradient(circle,color-mix(in srgb,var(--a) 30%,transparent),transparent 70%)}
+@media (prefers-reduced-motion:no-preference){
+section{animation:rise .6s both;transition:transform .2s,border-color .2s}
+section:hover{transform:translateY(-3px);border-color:var(--a)}
+.track i{transform-origin:left;animation:growx .8s both}
+svg rect{transform-box:fill-box;transform-origin:bottom;animation:growy .8s both}
+}
+@keyframes rise{from{opacity:0;translate:0 16px}}
+@keyframes growx{from{transform:scaleX(0)}}
+@keyframes growy{from{transform:scaleY(0)}}
+.app{display:grid;grid-template-columns:12rem minmax(0,1fr);min-height:100%}
+nav{background:var(--card);border-right:1px solid var(--line);padding:1.25rem .75rem;display:flex;flex-direction:column;gap:.3rem}
+nav b{font-size:1.15rem;margin-bottom:1rem}
+nav a{color:var(--mute);text-decoration:none;padding:.5rem .7rem;border-radius:6px;transition:.2s}
+nav a:hover{background:var(--a);color:var(--card);translate:4px 0}
+nav button{margin-top:1rem}
+main{max-width:76rem;width:100%}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));background:none;border:0;padding:0}
+.kpis div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem}
+.wide{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(24rem,100%),1fr))}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:.55rem;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody tr{transition:.2s}tbody tr:hover{background:var(--bg)}
+.donut{width:11rem;height:11rem;border-radius:50%;margin:0 auto 1rem;display:grid;place-items:center}
+.donut span{background:var(--card);width:7.5rem;height:7.5rem;border-radius:50%;display:grid;place-content:center;text-align:center;font-weight:700}
+.key{display:flex;justify-content:space-between}.key i{display:inline-block;width:.7rem;height:.7rem;border-radius:50%;margin-right:.4rem}
+@media (prefers-reduced-motion:no-preference){.donut{animation:spin .9s both}svg path.line{stroke-dasharray:1;animation:draw 1.6s both}}
+@keyframes spin{from{rotate:-180deg;scale:.6;opacity:0}}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media (max-width:44rem){.app{grid-template-columns:minmax(0,1fr)}nav{flex-direction:row;flex-wrap:wrap;align-items:center}nav b,nav button{margin:0}}
+</style>
+</head>
+<body>
+<div class="app">
+<nav><b>SalesPulse</b><a href="#overview">Overview</a><a href="#revenue">Revenue</a><a href="#products">Products</a><a href="#reports">Report</a><button id="theme">Light / dark</button></nav>
+<main>
+<h1 id="overview">Sales analytics</h1>
+<p id="src">Showing made-up sample data.</p>
+<div class="bar"><input id="q" type="search" placeholder="Search products" aria-label="Search products"><label>Region <select id="region"></select></label><label>Load CSV <input type="file" id="file" accept=".csv"></label></div>
+<p id="msg">CSV columns: date (YYYY-MM-DD), product, region, quantity, price</p>
+<section class="kpis" id="kpis"></section>
+<div class="wide">
+<section id="revenue"><h2>Monthly revenue</h2><div id="trend"></div></section>
+<section><h2>Revenue by region</h2><div id="regions"></div></section>
+</div>
+<section id="products"><h2>Best-selling products</h2><div class="scroll" id="top"></div></section>
+<section id="reports"><h2>Report</h2><pre id="report"></pre><button id="dl" hidden>Export report</button></section>
+</main>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const items=[['Laptop',45000],['Monitor',11000],['Keyboard',900],['Mouse',500],['Router',2200],['Webcam',1800]];
+const areas=['North','South','East','West'];
+let data=[];
+for(let i=0;i<180;i++){const p=items[(i*7+(i>>3))%6];
+data.push({date:'2026-'+String(1+Math.floor(i/15)).padStart(2,'0')+'-10',product:p[0],region:areas[(i*5+(i>>2))%4],qty:1+(i*13)%(p[1]>5000?4:15),price:p[1]})}
+
+function group(rows,key){const m={};rows.forEach(r=>{const k=key(r);m[k]=m[k]||{rev:0,qty:0};m[k].rev+=r.qty*r.price;m[k].qty+=r.qty});return Object.entries(m)}
+function bars(list){const max=Math.max(1,...list.map(x=>x[1].rev));
+return list.map(([k,v])=>`<div class="row"><div><span>${esc(k)} (${v.qty} units)</span><strong>${inr(v.rev)}</strong></div><div class="track"><i style="width:${Math.max(0,v.rev/max*100)}%"></i></div></div>`).join('')}
+
+let report='';
+function render(){
+const reg=$('region').value,rows=data.filter(r=>!reg||r.region===reg);
+const total=rows.reduce((s,r)=>s+r.qty*r.price,0),units=rows.reduce((s,r)=>s+r.qty,0);
+const months=group(rows,r=>r.date.slice(0,7)).sort((a,b)=>a[0].localeCompare(b[0]));
+const top=group(rows,r=>r.product).sort((a,b)=>b[1].rev-a[1].rev);
+const regs=group(rows,r=>r.region).sort((a,b)=>b[1].rev-a[1].rev);
+$('kpis').innerHTML=[['Total revenue',inr(total)],['Units sold',units.toLocaleString('en-IN')],['Orders',rows.length],['Average order',inr(total/(rows.length||1))]].map(k=>`<div>${k[0]}<b>${k[1]}</b></div>`).join('');
+const max=Math.max(1,...months.map(m=>m[1].rev)),n=months.length,step=Math.ceil(n/12);
+const pt=months.map(([m,v],i)=>[n>1?20+i*560/(n-1):300,175-v.rev/max*160]);
+let d=pt.length?'M'+pt[0]:'';pt.slice(1).forEach((p,i)=>{const mx=(pt[i][0]+p[0])/2;d+=`C${mx},${pt[i][1]} ${mx},${p[1]} ${p}`});
+$('trend').innerHTML='<svg viewBox="0 0 600 200" role="img" aria-label="Monthly revenue line chart">'+`<path class="line" pathLength="1" d="${d}" fill="none" stroke="var(--a)" stroke-width="3"/>`+months.map(([m,v],i)=>`<circle cx="${pt[i][0]}" cy="${pt[i][1]}" r="5" fill="var(--a)"><title>${esc(m)}: ${inr(v.rev)}</title></circle>${i%step?'':`<text x="${pt[i][0]}" y="196" text-anchor="middle">${esc(m.slice(2))}</text>`}`).join('')+'</svg>';
+const q=$('q').value.toLowerCase();
+$('top').innerHTML='<table><thead><tr><th>Product</th><th>Quantity</th><th>Average price</th><th>Earnings</th></tr></thead><tbody>'+top.filter(x=>x[0].toLowerCase().includes(q)).slice(0,8).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.qty}</td><td>${inr(v.rev/(v.qty||1))}</td><td>${inr(v.rev)}</td></tr>`).join('')+'</tbody></table>';
+const hue=['var(--a)','var(--b)','#7b8fd4','#c96b8a','#8aa85a','#8d8d8d'];let at=0;
+const stops=regs.map(([k,v],i)=>{const from=at;at+=v.rev/(total||1)*100;return `${hue[i%6]} ${from}% ${at}%`}).join(',');
+$('regions').innerHTML=`<div class="donut" style="background:conic-gradient(${stops||'var(--line) 0 100%'})"><span>${inr(total)}</span></div>`+regs.map(([k,v],i)=>`<div class="key"><span><i style="background:${hue[i%6]}"></i>${esc(k)}</span><strong>${Math.round(v.rev/(total||1)*100)}%</strong></div>`).join('');
+const best=[...months].sort((a,b)=>b[1].rev-a[1].rev)[0];
+report=rows.length?[`Sales report (${reg||'all regions'})`,`Total revenue: ${inr(total)}`,`Units sold: ${units}`,`Orders: ${rows.length}`,`Best month: ${best[0]} (${inr(best[1].rev)})`,`Best region: ${regs[0][0]}`,'Top products:',...top.slice(0,5).map(([k,v],i)=>`  ${i+1}. ${k}: ${inr(v.rev)}, ${v.qty} units`)].join('\n'):'No sales to report.';
+$('report').textContent=report}
+
+function regions(){$('region').innerHTML='<option value="">All regions</option>'+[...new Set(data.map(r=>r.region))].sort().map(r=>`<option value="${esc(r)}">${esc(r)}</option>`).join('')}
+function cells(line){const out=[''];let q=false;for(const c of line){if(c==='"')q=!q;else if(c===','&&!q)out.push('');else out[out.length-1]+=c}return out.map(s=>s.trim())}
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+const lines=(await f.text()).replace(/^\uFEFF/,'').split(/\r?\n/).filter(l=>l.trim());
+const head=cells(lines[0]||'').map(h=>h.toLowerCase());
+const at=['date','product','region','quantity','price'].map(n=>head.indexOf(n));
+if(at.includes(-1)){$('msg').textContent='Could not load. The first row must have: date, product, region, quantity, price';return}
+const rows=lines.slice(1).map(l=>{const c=cells(l);return{date:c[at[0]]||'',product:c[at[1]],region:c[at[2]],qty:Number(c[at[3]]||NaN),price:Number(c[at[4]]||NaN)}}).filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&r.product&&r.region&&isFinite(r.qty)&&isFinite(r.price));
+if(!rows.length){$('msg').textContent='No valid rows found. Use YYYY-MM-DD dates and plain numbers.';return}
+data=rows;regions();render();
+$('src').textContent='Showing '+f.name;
+$('msg').textContent=`Loaded ${rows.length} rows, skipped ${lines.length-1-rows.length}.`};
+$('region').onchange=render;
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches){
+const c=document.body.appendChild(document.createElement('canvas')),g=c.getContext('2d');
+c.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:20';
+const size=()=>{const r=devicePixelRatio||1;c.width=innerWidth*r;c.height=innerHeight*r;g.setTransform(r,0,0,r,0,0)};size();addEventListener('resize',size);
+let x=0,y=0,on=false,fade=0;const body=Array.from({length:34},()=>({x:0,y:0}));
+addEventListener('pointermove',e=>{x=e.clientX;y=e.clientY;if(!fade)body.forEach(p=>{p.x=x;p.y=y});on=true});
+document.documentElement.addEventListener('pointerleave',()=>on=false);
+const sparks=[];
+const path=(fill,p,line)=>{g.beginPath();g.moveTo(p[0],p[1]);for(let k=2;k<p.length;k+=4)g.quadraticCurveTo(p[k],p[k+1],p[k+2],p[k+3]);g.closePath();g.fillStyle=fill;g.fill();if(line){g.strokeStyle=line;g.lineWidth=1.5;g.stroke()}};
+const shade=on=>{g.shadowColor=on?'rgba(0,0,0,.45)':'transparent';g.shadowBlur=on?14:0;g.shadowOffsetX=on?16:0;g.shadowOffsetY=on?24:0};
+const at=(p,draw)=>{g.save();g.translate(p.x,p.y);g.rotate(p.a);draw();g.restore()};
+(function fly(t){requestAnimationFrame(fly);g.clearRect(0,0,innerWidth,innerHeight);
+fade=on?Math.min(1,fade+.05):Math.max(0,fade-.03);if(!fade)return;t=t||0;
+const h=body[0];h.x+=(x+Math.cos(t/450)*28-h.x)*.1;h.y+=(y+Math.sin(t/300)*20-h.y)*.1;
+for(let i=1;i<body.length;i++){const p=body[i],q=body[i-1],a=Math.atan2(p.y-q.y,p.x-q.x);p.x=q.x+Math.cos(a)*8;p.y=q.y+Math.sin(a)*8}
+const pts=body.map((p,i)=>{const q=body[i?i-1:1],a=Math.atan2(q.y-p.y,q.x-p.x)+(i?0:Math.PI),w=Math.sin(t/160-i*.4)*Math.min(i,14)*.7;return{x:p.x-Math.sin(a)*w,y:p.y+Math.cos(a)*w,a,r:i<9?6+i*.8:Math.max(.5,12.4*(1-(i-9)/24))}});
+g.globalAlpha=fade;
+const head=pts[0],light=g.createRadialGradient(head.x,head.y,0,head.x,head.y,130);
+light.addColorStop(0,'rgba(77,232,194,.28)');light.addColorStop(1,'rgba(77,232,194,0)');g.fillStyle=light;g.fillRect(head.x-130,head.y-130,260,260);
+const flap=.65+Math.sin(t/170)*.35;
+shade(true);
+at(pts[9],()=>[-1,1].forEach(n=>{const k=n*flap;
+path('rgba(11,107,102,.85)',[4,0, 22,k*40, 8,k*62, -6,k*78, -36,k*92, -30,k*62, -52,k*56, -38,k*40, -50,k*22, -30,k*16, -24,0],'#06332f');
+g.beginPath();[[-36,92],[-52,56],[-50,22]].forEach(([a,b])=>{g.moveTo(4,0);g.quadraticCurveTo(14,k*50,8,k*62);g.quadraticCurveTo(a/2,k*(b+62)/2,a,k*b)});g.stroke()}));
+[11,19].forEach(i=>at(pts[i],()=>[-1,1].forEach(n=>{const m=Math.sin(t/150+i+n)*5;
+path('#0b7a62',[0,n*6, 8+m,n*24, 16+m,n*26, 6+m,n*18, -8,n*5],'#04302a');
+[0,5,10].forEach(c=>path('#f3e3b0',[14+m+c/3,n*(27-c/2), 22+m,n*(30-c), 20+m,n*(23-c), 17+m,n*24, 15+m,n*(25-c/2)]))})));
+const L=[],R=[];pts.forEach(p=>{const dx=-Math.sin(p.a)*p.r,dy=Math.cos(p.a)*p.r;L.push([p.x+dx,p.y+dy]);R.unshift([p.x-dx,p.y-dy])});
+g.beginPath();L.concat(R).forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath();g.fillStyle='#0f9d7a';g.fill();
+shade(false);
+for(let i=pts.length-2;i>0;i--){const p=pts[i],r=p.r;at(p,()=>{
+g.strokeStyle='rgba(190,255,225,.5)';g.lineWidth=1;[-.55,0,.55].forEach(o=>{g.beginPath();g.arc(0,o*r,r*.45,1.9,4.4);g.stroke()});
+path('#f0b04a',[r*.9,0, 0,r*.35, -r*1.3,0, 0,-r*.35, r*.9,0])})}
+at(pts[33],()=>path('#f0b04a',[2,0, -8,13, -26,0, -8,-13, 2,0],'#06332f'));
+const bite=4+Math.sin(t/220)*3;
+shade(true);
+at(head,()=>{g.scale(1.25,1.25);
+[-1,1].forEach(n=>{
+path('#f0b04a',[-4,n*8, -18,n*20, -38,n*19, -20,n*12, -10,n*3],'#6b5426');
+path('#0b7a62',[0,n*9, -8,n*19, -20,n*22, -12,n*12, -10,n*6]);
+g.strokeStyle='#f0b04a';g.lineWidth=1.3;g.beginPath();g.moveTo(22,n*5);g.bezierCurveTo(26,n*24,4,n*20,-16,n*(30+Math.sin(t/180+n)*6));g.stroke()});
+[-1,1].forEach(n=>path('#0b7a62',[2,n*3, 16,n*(5+bite), 28,n*(2+bite), 16,n*bite*.5, 4,0]));
+path('#12b08a',[-12,0, -8,-15, 8,-9, 16,-5, 29,-4, 34,0, 29,4, 16,5, 8,9, -8,15, -12,0],'#06332f');
+[-1,1].forEach(n=>{path('#ffd93b',[3,n*6, 9,n*10, 13,n*6, 8,n*4, 3,n*6]);
+g.fillStyle='#150500';g.fillRect(8,n*6.5-2.5,1.6,5);g.beginPath();g.arc(28,n*2,1.2,0,7);g.fill()})});
+shade(false);
+if(on&&t%2600<900)for(let k=0;k<3;k++){const a=head.a+(Math.random()-.5)*.5,v=3+Math.random()*4;sparks.push({x:head.x+Math.cos(head.a)*40,y:head.y+Math.sin(head.a)*40,dx:Math.cos(a)*v,dy:Math.sin(a)*v,life:1})}
+g.globalCompositeOperation='lighter';
+for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.x+=p.dx;p.y+=p.dy;p.life-=.035;if(p.life<=0){sparks.splice(i,1);continue}
+g.fillStyle=`hsla(${140+p.life*40},90%,60%,${p.life*.7*fade})`;g.beginPath();g.arc(p.x,p.y,2+(1-p.life)*9,0,7);g.fill()}
+g.globalCompositeOperation='source-over';g.globalAlpha=1})();
+}
+regions();render();
+$('q').oninput=render;
+$('theme').onclick=()=>{const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=dark?'light':'dark'};
+(async()=>{let d=null;if(window.claude){d=await claude.use('downloads');if(!d)return}
+$('dl').hidden=false;
+$('dl').onclick=()=>{if(d){d.save({filename:'sales-report.txt',data:report}).catch(()=>{$('msg').textContent='The report was not saved.'});return}
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([report],{type:'text/plain'}));a.download='sales-report.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}})();
+</script>
+</body>
+</html>
